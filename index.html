@@ -61,11 +61,18 @@
 				document.documentElement.style.setProperty('--line', dark ? '#ffffff33' : '#00000022');
 			}
 		}
-		let activeCode = '54E7D3ED46A3';
+		let activeCode = '';
 		let controller;
 		let timer;
 		let lastView = '';
 		let hasData = false;
+
+		// if (!activeCode){
+		// 	activeCode = prompt('Please enter code?');
+		// 	court = prompt('Please enter court number?');
+		// 	//add to url
+			
+		// }
 
 		function element(tag, className, text) {
 			const node = document.createElement(tag);
@@ -77,12 +84,16 @@
 		function readCode(value) {
 			const input = value.trim();
 			let code = input;
-			if (/^https?:\/\//i.test(input)) {
-				const url = new URL(input);
-				if (!['www.dinkpro.app', 'dinkpro.app'].includes(url.hostname)) throw new Error('Enter a dinkpro.app live URL.');
-				code = url.searchParams.get('code') || '';
-			}
-			if (!/^[a-z0-9]{12}$/i.test(code)) throw new Error('Enter a valid 12-character Dinkpro session code.');
+			const url = new URL(input);
+			code = url.searchParams.get('code') || '';
+			console.log('code', code);
+			// if (/^https?:\/\//i.test(input)) {
+			// 	const url = new URL(input);
+			// 	if (!['www.dinkpro.app', 'dinkpro.app'].includes(url.hostname)) throw new Error('Enter a dinkpro.app live URL.');
+			// 	code = url.searchParams.get('code') || '';
+			// }
+			// if (!/^[a-z0-9]{12}$/i.test(code)) throw new Error('Enter a valid 12-character Dinkpro session code.');
+			
 			return code.toUpperCase();
 		}
 
@@ -212,7 +223,16 @@
 		}
 
 		try {
-			activeCode = readCode(parameters.get('ur') ?? activeCode);
+			const queryString = window.location.search;
+
+			// 2. Parse the query string
+			const urlParams = new URLSearchParams(queryString);
+
+			// 3. Get specific parameter values
+			activeCode = urlParams.get('code'); // "shirt"
+			court = urlParams.get('court'); // "shirt"
+			console.log('activeCode', activeCode);	
+
 			if (selectedCourt !== null && !/^[1-9]\d*$/.test(selectedCourt)) throw new Error('The court parameter must be a positive court number.');
 			window.addEventListener('online', refresh);
 			refresh();
