@@ -10,18 +10,24 @@
 		* { box-sizing: border-box; }
 		body { margin: 0; background: var(--paper); color: var(--ink); font-family: 'DM Sans', sans-serif; letter-spacing: 0; }
 		.wrap { min-height: 66px; display: flex; flex-direction: column; }
-		.broadcast-wrap { width: 100%; height: 66px; overflow: hidden; }
+		.broadcast-wrap { width: 100%; overflow: hidden; }
+		.court-title { padding: 4px 10px; background: var(--side-color, #02030f); color: #ffffff; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid #ffffff2e; }
 		.broadcast { width: 100%; height: 66px; display: grid; grid-template-columns: minmax(0, 44%) 118px minmax(0, 56%) 4px; background: var(--side-color, #02030f); color: #ffffff; font-family: 'DM Sans', sans-serif; overflow: hidden; box-shadow: 0 2px 12px #00000055; }
 		.team-side { display: flex; align-items: center; min-width: 0; height: 66px; background: var(--side-color, #02030f); }
 		.team-side.left { padding: 0 18px 0 10px; }
 		.team-side.right { justify-content: flex-end; padding: 0 10px 0 18px; text-align: right; }
-		.team-dot { width: 19px; height: 19px; flex: 0 0 19px; border-radius: 50%; margin-right: 8px; background: #f3c337; box-shadow: inset 0 0 0 1px #ffe57999; }
 		.team-name { min-width: 0; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 20px; line-height: 1; font-weight: 700; letter-spacing: .3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
 		.team-name.right-name { margin-left: 8px; }
-		.team-dot.red-dot { background: #f3c337; margin-right: 0; margin-left: 8px; box-shadow: inset 0 0 0 1px #ffe57999; }
 		.score-side { display: flex; align-items: center; justify-content: center; height: 66px; background: #ffffff; color: #000000; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 38px; font-weight: 700; line-height: 1; letter-spacing: 5px; font-variant-numeric: tabular-nums; }
 		.score-divider { color: #000000; margin: 0 4px 0 -1px; letter-spacing: 0; }
 		.broadcast-accent { height: 66px; background: var(--side-color, #02030f); }
+		.v1 { display: none; height: 66px; background: var(--side-color, linear-gradient(180deg, #3f5079 0%, #2f3c60 100%)); color: #ffffff; font-family: 'DM Sans', sans-serif; box-shadow: 0 2px 12px #00000055; }
+		body.v1-mode .v1 { display: grid; grid-template-rows: 1fr 1fr; }
+		body.v1-mode .broadcast { display: none; }
+		.v1-row { display: grid; grid-template-columns: minmax(0, 1fr) 46px; align-items: center; min-width: 0; padding-left: 10px; }
+		.v1-row + .v1-row { border-top: 1px solid #ffffff2e; }
+		.v1-name { min-width: 0; font-size: 13px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+		.v1-score { height: 100%; display: grid; place-items: center; background: #00000033; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 28px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 		#courts { display: none; }
 		.court { display: grid; grid-template-rows: auto repeat(2, minmax(110px, 1fr)); background: var(--paper); min-width: 0; border-bottom: 1px solid var(--line); animation: enter .25s ease-out; }
 		.court-heading { padding: 20px 32px; border-bottom: 1px solid var(--line); }
@@ -42,9 +48,9 @@
 <body>
 	<main class="wrap">
 		<div class="broadcast-wrap" aria-label="Live score">
+			<div id="overlay-court" class="court-title">Court</div>
 			<div class="broadcast">
 				<div class="team-side left">
-					<span class="team-dot" aria-hidden="true"></span>
 					<span id="overlay-name-a" class="team-name">TEAM A</span>
 				</div>
 				<div class="score-side" aria-label="Score">
@@ -54,9 +60,12 @@
 				</div>
 				<div class="team-side right">
 					<span id="overlay-name-b" class="team-name right-name">TEAM B</span>
-					<span class="team-dot red-dot" aria-hidden="true"></span>
 				</div>
 				<div class="broadcast-accent" aria-hidden="true"></div>
+			</div>
+			<div class="v1">
+				<div class="v1-row"><span id="v1-name-a" class="v1-name">TEAM A</span><span id="v1-score-a" class="v1-score">0</span></div>
+				<div class="v1-row"><span id="v1-name-b" class="v1-name">TEAM B</span><span id="v1-score-b" class="v1-score">0</span></div>
 			</div>
 		</div>
 		<div id="notice" role="alert" hidden></div>
@@ -69,6 +78,7 @@
 		const parameters = new URLSearchParams(window.location.search);
 		const selectedCourt = parameters.get('court');
 		const background = parameters.get('bg');
+		if (parameters.get('v') === '1') document.body.classList.add('v1-mode');
 		const sideColor = parameters.get('color');
 		if (sideColor) {
 			const color = /^(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(sideColor) ? `#${sideColor}` : sideColor;
@@ -201,10 +211,15 @@
 			if (overlayCourt) {
 				const teamA = overlayCourt.teams[0];
 				const teamB = overlayCourt.teams[1];
+				byId('overlay-court').textContent = overlayCourt.name;
 				byId('overlay-name-a').textContent = teamA?.names?.join(' ') || 'TBD';
 				byId('overlay-name-b').textContent = teamB?.names?.join(' ') || 'TBD';
 				byId('overlay-score-a').textContent = teamA?.score ?? '0';
 				byId('overlay-score-b').textContent = teamB?.score ?? '0';
+				byId('v1-name-a').textContent = byId('overlay-name-a').textContent;
+				byId('v1-name-b').textContent = byId('overlay-name-b').textContent;
+				byId('v1-score-a').textContent = byId('overlay-score-a').textContent;
+				byId('v1-score-b').textContent = byId('overlay-score-b').textContent;
 			}
 			const view = JSON.stringify({ courts, name: state.orgName, status: data.status });
 			if (view !== lastView) {
