@@ -31,7 +31,7 @@
 		.names { font-size: 20px; line-height: 1.5; overflow-wrap: anywhere; }
 		.player { display: block; }
 		.score { font-family: 'Barlow Condensed', sans-serif; font-size: 96px; text-align: right; line-height: 1; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; min-width: 0; }
-		#notice { padding: 14px 16px; border-left: 3px solid #be722e; background: #fff3e8; margin-bottom: 22px; font-size: 14px; line-height: 1.5; }
+		#notice { padding: 14px 16px; border-left: 3px solid #be722e; background: #fff3e8; margin-top: 8px; font-size: 14px; line-height: 1.5; }
 		#notice[hidden] { display: none; }
 		.empty { grid-column: 1 / -1; padding: 46px 0; color: var(--muted); border-block: 1px solid var(--line); }
 		@keyframes enter { from { opacity: 0; } to { opacity: 1; } }
@@ -41,7 +41,6 @@
 </head>
 <body>
 	<main class="wrap">
-		<div id="notice" role="alert" hidden></div>
 		<div class="broadcast-wrap" aria-label="Live score">
 			<div class="broadcast">
 				<div class="team-side left">
@@ -60,6 +59,7 @@
 				<div class="broadcast-accent" aria-hidden="true"></div>
 			</div>
 		</div>
+		<div id="notice" role="alert" hidden></div>
 		<section id="courts" aria-label="Court scores" aria-busy="true"><div class="empty">Connecting to Dinkpro...</div></section>
 	</main>
 	<script>
@@ -240,6 +240,7 @@
 			const request = new AbortController();
 			controller = request;
 			const timeout = setTimeout(() => request.abort(), 12000);
+			let nextRefreshDelay = 250;
 			byId('courts').setAttribute('aria-busy', 'true');
 			try {
 				const response = await fetch(ENDPOINT, { method: 'POST', headers: { apikey: PUBLIC_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_join_code: activeCode }), signal: request.signal });
@@ -250,6 +251,7 @@
 				notice('');
 			} catch (error) {
 				if (controller !== request) return;
+				nextRefreshDelay = 5000;
 				notice(`${hasData ? 'Showing last received scores. ' : ''}${error.name === 'AbortError' ? 'The request timed out.' : error.message === 'Failed to fetch' ? 'Cannot reach Dinkpro. Check your connection or browser access restrictions.' : error.message} Retrying in 5 seconds.`);
 				if (!hasData) byId('courts').replaceChildren(element('div', 'empty', 'Scores unavailable. Waiting to reconnect.'));
 			} finally {
@@ -257,7 +259,7 @@
 				if (controller === request) {
 					controller = null;
 					byId('courts').setAttribute('aria-busy', 'false');
-					timer = setTimeout(refresh, 5000);
+					timer = setTimeout(refresh, nextRefreshDelay);
 				}
 			}
 		}
