@@ -18,7 +18,6 @@
 		.team-dot { width: 19px; height: 19px; flex: 0 0 19px; border-radius: 50%; margin-right: 8px; background: #f3c337; box-shadow: inset 0 0 0 1px #ffe57999; }
 		.team-name { min-width: 0; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 20px; line-height: 1; font-weight: 700; letter-spacing: .3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
 		.team-name.right-name { margin-left: 8px; }
-		.court-pill { flex: 0 0 auto; min-width: 27px; height: 46px; margin-left: 7px; display: grid; place-items: center; border-radius: 2px; background: #35364a; color: #ffffff; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 700; line-height: 1; }
 		.team-dot.red-dot { background: #ef4a50; margin-right: 0; margin-left: 8px; box-shadow: inset 0 0 0 1px #ff9a9e55; }
 		.score-side { display: flex; align-items: center; justify-content: center; height: 66px; background: #02030f; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 38px; font-weight: 700; line-height: 1; letter-spacing: 5px; font-variant-numeric: tabular-nums; }
 		.score-divider { color: #8d929d; margin: 0 4px 0 -1px; letter-spacing: 0; }
@@ -48,7 +47,6 @@
 				<div class="team-side left">
 					<span class="team-dot" aria-hidden="true"></span>
 					<span id="overlay-name-a" class="team-name">TEAM A</span>
-					<span id="overlay-court" class="court-pill">1</span>
 				</div>
 				<div class="score-side" aria-label="Score">
 					<span id="overlay-score-a">0</span>
@@ -198,10 +196,8 @@
 			if (overlayCourt) {
 				const teamA = overlayCourt.teams[0];
 				const teamB = overlayCourt.teams[1];
-				const courtNumber = selectedCourt !== null ? selectedCourt : String(Math.max(1, allCourts.indexOf(overlayCourt) + 1));
 				byId('overlay-name-a').textContent = teamA?.names?.join(' ') || 'TBD';
 				byId('overlay-name-b').textContent = teamB?.names?.join(' ') || 'TBD';
-				byId('overlay-court').textContent = courtNumber;
 				byId('overlay-score-a').textContent = teamA?.score ?? '0';
 				byId('overlay-score-b').textContent = teamB?.score ?? '0';
 			}
