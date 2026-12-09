@@ -11,17 +11,17 @@
 		body { margin: 0; background: var(--paper); color: var(--ink); font-family: 'DM Sans', sans-serif; letter-spacing: 0; }
 		.wrap { min-height: 66px; display: flex; flex-direction: column; }
 		.broadcast-wrap { width: 100%; height: 66px; overflow: hidden; }
-		.broadcast { width: 100%; height: 66px; display: grid; grid-template-columns: minmax(0, 44%) 118px minmax(0, 56%) 4px; background: #02030f; color: #ffffff; font-family: 'DM Sans', sans-serif; overflow: hidden; box-shadow: 0 2px 12px #00000055; }
-		.team-side { display: flex; align-items: center; min-width: 0; height: 66px; }
+		.broadcast { width: 100%; height: 66px; display: grid; grid-template-columns: minmax(0, 44%) 118px minmax(0, 56%) 4px; background: var(--side-color, #02030f); color: #ffffff; font-family: 'DM Sans', sans-serif; overflow: hidden; box-shadow: 0 2px 12px #00000055; }
+		.team-side { display: flex; align-items: center; min-width: 0; height: 66px; background: var(--side-color, #02030f); }
 		.team-side.left { padding: 0 18px 0 10px; }
-		.team-side.right { justify-content: flex-end; padding: 0 10px 0 18px; background: linear-gradient(90deg, #b91f25 0%, #dc2028 78%, #f12a31 100%); text-align: right; }
+		.team-side.right { justify-content: flex-end; padding: 0 10px 0 18px; text-align: right; }
 		.team-dot { width: 19px; height: 19px; flex: 0 0 19px; border-radius: 50%; margin-right: 8px; background: #f3c337; box-shadow: inset 0 0 0 1px #ffe57999; }
 		.team-name { min-width: 0; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 20px; line-height: 1; font-weight: 700; letter-spacing: .3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
 		.team-name.right-name { margin-left: 8px; }
-		.team-dot.red-dot { background: #ef4a50; margin-right: 0; margin-left: 8px; box-shadow: inset 0 0 0 1px #ff9a9e55; }
+		.team-dot.red-dot { background: #f3c337; margin-right: 0; margin-left: 8px; box-shadow: inset 0 0 0 1px #ffe57999; }
 		.score-side { display: flex; align-items: center; justify-content: center; height: 66px; background: #ffffff; color: #000000; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 38px; font-weight: 700; line-height: 1; letter-spacing: 5px; font-variant-numeric: tabular-nums; }
 		.score-divider { color: #000000; margin: 0 4px 0 -1px; letter-spacing: 0; }
-		.broadcast-accent { height: 66px; background: #4a4d63; }
+		.broadcast-accent { height: 66px; background: var(--side-color, #02030f); }
 		#courts { display: none; }
 		.court { display: grid; grid-template-rows: auto repeat(2, minmax(110px, 1fr)); background: var(--paper); min-width: 0; border-bottom: 1px solid var(--line); animation: enter .25s ease-out; }
 		.court-heading { padding: 20px 32px; border-bottom: 1px solid var(--line); }
@@ -69,6 +69,11 @@
 		const parameters = new URLSearchParams(window.location.search);
 		const selectedCourt = parameters.get('court');
 		const background = parameters.get('bg');
+		const sideColor = parameters.get('color');
+		if (sideColor) {
+			const color = /^(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(sideColor) ? `#${sideColor}` : sideColor;
+			if (CSS.supports('color', color)) document.documentElement.style.setProperty('--side-color', color);
+		}
 		if (background) {
 			const color = /^(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(background) ? `#${background}` : background;
 			if (CSS.supports('color', color)) {
