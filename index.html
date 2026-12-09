@@ -9,8 +9,21 @@
 		:root { color-scheme: light; --ink: #17251f; --muted: #64716a; --green: #17684d; --line: #d7dfd9; --paper: #ffffff; }
 		* { box-sizing: border-box; }
 		body { margin: 0; background: var(--paper); color: var(--ink); font-family: 'DM Sans', sans-serif; letter-spacing: 0; }
-		.wrap { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
-		#courts { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(320px, 1fr); }
+		.wrap { min-height: 66px; display: flex; flex-direction: column; }
+		.broadcast-wrap { width: 100%; height: 66px; overflow: hidden; }
+		.broadcast { width: 100%; height: 66px; display: grid; grid-template-columns: minmax(0, 44%) 118px minmax(0, 56%) 4px; background: #02030f; color: #ffffff; font-family: 'DM Sans', sans-serif; overflow: hidden; box-shadow: 0 2px 12px #00000055; }
+		.team-side { display: flex; align-items: center; min-width: 0; height: 66px; }
+		.team-side.left { padding: 0 18px 0 10px; }
+		.team-side.right { justify-content: flex-end; padding: 0 10px 0 18px; background: linear-gradient(90deg, #b91f25 0%, #dc2028 78%, #f12a31 100%); text-align: right; }
+		.team-dot { width: 19px; height: 19px; flex: 0 0 19px; border-radius: 50%; margin-right: 8px; background: #f3c337; box-shadow: inset 0 0 0 1px #ffe57999; }
+		.team-name { min-width: 0; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 20px; line-height: 1; font-weight: 700; letter-spacing: .3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
+		.team-name.right-name { margin-left: 8px; }
+		.court-pill { flex: 0 0 auto; min-width: 27px; height: 46px; margin-left: 7px; display: grid; place-items: center; border-radius: 2px; background: #35364a; color: #ffffff; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 700; line-height: 1; }
+		.team-dot.red-dot { background: #ef4a50; margin-right: 0; margin-left: 8px; box-shadow: inset 0 0 0 1px #ff9a9e55; }
+		.score-side { display: flex; align-items: center; justify-content: center; height: 66px; background: #02030f; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 38px; font-weight: 700; line-height: 1; letter-spacing: 5px; font-variant-numeric: tabular-nums; }
+		.score-divider { color: #8d929d; margin: 0 4px 0 -1px; letter-spacing: 0; }
+		.broadcast-accent { height: 66px; background: #4a4d63; }
+		#courts { display: none; }
 		.court { display: grid; grid-template-rows: auto repeat(2, minmax(110px, 1fr)); background: var(--paper); min-width: 0; border-bottom: 1px solid var(--line); animation: enter .25s ease-out; }
 		.court-heading { padding: 20px 32px; border-bottom: 1px solid var(--line); }
 		h3 { font-size: 24px; margin: -20px; overflow-wrap: anywhere; }
@@ -24,12 +37,31 @@
 		.empty { grid-column: 1 / -1; padding: 46px 0; color: var(--muted); border-block: 1px solid var(--line); }
 		@keyframes enter { from { opacity: 0; } to { opacity: 1; } }
 		@media (prefers-reduced-motion: reduce) { .court { animation: none; } }
-		@media (max-width: 660px) { .court-heading { padding: 16px 20px; } h3 { font-size: 20px; } .team { padding: 20px; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(64px, auto); } .names { font-size: 22px; } .score { font-size: 64px; } }
+		@media (max-width: 660px) { .court-heading { padding: 16px 20px; } h3 { font-size: 20px; } .team { padding: 20px; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(64px, auto); } .names { font-size: 22px; } .score { font-size: 64px; } .broadcast { grid-template-columns: minmax(0, 42%) 92px minmax(0, 58%) 3px; } .team-side.left { padding-left: 6px; } .team-side.right { padding-right: 6px; } .team-name { font-size: 16px; } .score-side { font-size: 31px; letter-spacing: 3px; } }
 	</style>
 </head>
 <body>
 	<main class="wrap">
 		<div id="notice" role="alert" hidden></div>
+		<div class="broadcast-wrap" aria-label="Live score">
+			<div class="broadcast">
+				<div class="team-side left">
+					<span class="team-dot" aria-hidden="true"></span>
+					<span id="overlay-name-a" class="team-name">TEAM A</span>
+					<span id="overlay-court" class="court-pill">1</span>
+				</div>
+				<div class="score-side" aria-label="Score">
+					<span id="overlay-score-a">0</span>
+					<span class="score-divider">-</span>
+					<span id="overlay-score-b">0</span>
+				</div>
+				<div class="team-side right">
+					<span id="overlay-name-b" class="team-name right-name">TEAM B</span>
+					<span class="team-dot red-dot" aria-hidden="true"></span>
+				</div>
+				<div class="broadcast-accent" aria-hidden="true"></div>
+			</div>
+		</div>
 		<section id="courts" aria-label="Court scores" aria-busy="true"><div class="empty">Connecting to Dinkpro...</div></section>
 	</main>
 	<script>
@@ -136,12 +168,13 @@
 				const match = (tournament.matches || []).find(item => item.courtId === court.id && ['playing', 'assigned'].includes(item.status));
 				if (!match) return { name: court.name || court.id, status: court.available === false ? 'Closed' : 'Available', teams: [], meta: 'No active match' };
 				const games = liveGames(tournament, match) || match.result?.games || [];
+				const currentGame = games.length ? games[games.length - 1] : null;
 				return {
 					name: court.name || court.id,
 					status: match.pausedAt !== undefined || tournament.pausedAt !== undefined ? 'Paused' : match.status === 'playing' ? 'Playing' : 'Called to court',
 					teams: (match.entryIds || [null, null]).map((id, side) => {
 						const entry = entries.get(id);
-						return { names: entry?.playerNames?.length ? entry.playerNames : [entry?.name || 'To be decided'], score: games.length ? games.map(game => side === 0 ? game.a : game.b).join(' / ') : null };
+						return { names: entry?.playerNames?.length ? entry.playerNames : [entry?.name || 'To be decided'], score: currentGame ? (side === 0 ? currentGame.a : currentGame.b) : null };
 					}),
 					meta: `${match.bracket || 'Match'} round ${match.round || 1} | ${match.id}`
 				};
@@ -161,6 +194,17 @@
 			if (!state || typeof state !== 'object') throw new Error('Session not found or no longer shared. Check the code or open Dinkpro.');
 			const allCourts = state.tournament ? tournamentCourts(state.tournament) : openPlayCourts(state);
 			const courts = selectedCourt === null ? allCourts : allCourts.filter((court, index) => index + 1 === Number(selectedCourt));
+			const overlayCourt = courts[0] || allCourts[0];
+			if (overlayCourt) {
+				const teamA = overlayCourt.teams[0];
+				const teamB = overlayCourt.teams[1];
+				const courtNumber = selectedCourt !== null ? selectedCourt : String(Math.max(1, allCourts.indexOf(overlayCourt) + 1));
+				byId('overlay-name-a').textContent = teamA?.names?.join(' ') || 'TBD';
+				byId('overlay-name-b').textContent = teamB?.names?.join(' ') || 'TBD';
+				byId('overlay-court').textContent = courtNumber;
+				byId('overlay-score-a').textContent = teamA?.score ?? '0';
+				byId('overlay-score-b').textContent = teamB?.score ?? '0';
+			}
 			const view = JSON.stringify({ courts, name: state.orgName, status: data.status });
 			if (view !== lastView) {
 				const fragment = document.createDocumentFragment();
