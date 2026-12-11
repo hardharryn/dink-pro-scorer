@@ -1,0 +1,861 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Tournament Schedule</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+	<style>
+		:root { color-scheme: dark; --ink: #f3f6fb; --muted: #9ba8ba; --line: #28364c; --paper: #070b13; --card: #111a29; --gold: #f5cc61; --blue: #77b68f; }
+		* { box-sizing: border-box; }
+		body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 0, #14233b 0, transparent 62%), var(--paper); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+		main { width: min(100% - 32px, 1120px); margin: 0 auto; padding: 22px 0 48px; }
+		.tournament-hero { margin-bottom: 12px; padding: 18px 22px; border: 1px solid var(--line); border-radius: 20px; background: #101927; box-shadow: 0 8px 24px #00000024; }
+		.eyebrow { margin: 0 0 4px; color: #9dd5ad; font-size: 11px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
+		h1 { margin: 0; color: #f5f7fb; font-size: clamp(27px, 4vw, 38px); font-style: italic; font-weight: 900; line-height: 1.1; overflow-wrap: anywhere; }
+		#tournament-meta { margin: 9px 0 0; color: var(--muted); font-size: 13px; }
+		#updated { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+		.tabs { display: flex; gap: 5px; margin-bottom: 22px; padding: 4px; overflow-x: auto; border: 1px solid var(--line); border-radius: 15px; background: #101927; box-shadow: 0 8px 24px #00000024; }
+		.tab-button { flex: 1 0 auto; min-width: 108px; padding: 12px 14px; border: 0; border-radius: 11px; background: transparent; color: #c4cfdf; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+		.tab-button[aria-selected="true"] { background: #17684d; color: #fff; }
+		.tab-button:focus-visible { outline: 3px solid #78b59a; outline-offset: 2px; }
+		#notice { margin: 0 0 16px; padding: 12px 14px; border: 1px solid #8a5929; border-radius: 8px; background: #271b13; color: #ffd9a8; font-size: 14px; line-height: 1.5; }
+		#notice[hidden] { display: none; }
+		#tab-content { min-height: 120px; }
+		.panel-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 0 0 12px; }
+		.panel-heading h2, .section-title { margin: 0; color: #f3f6fb; font-size: 19px; font-style: italic; font-weight: 900; }
+		.panel-note { color: var(--muted); font-size: 12px; }
+		.court-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+		.court-card { --court-accent: #1688ff; min-width: 0; padding: 16px; border: 1px solid color-mix(in srgb, var(--court-accent), transparent 55%); border-radius: 22px; background: linear-gradient(145deg, #101c30f2, #0b111cf5 75%); box-shadow: 0 10px 32px #00000055, inset 0 1px #ffffff0d; }
+		.court-card:nth-child(even) { --court-accent: #fa5b16; }
+		.court-header { display: flex; align-items: center; gap: 10px; min-width: 0; }
+		.court-code { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 11px; background: var(--court-accent); color: #fff; font-size: 12px; font-weight: 900; }
+		.court-name { min-width: 0; margin: 0; flex: 1; overflow: hidden; color: #f5f7fb; font-size: 18px; font-style: italic; font-weight: 900; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+		.court-status { padding: 5px 10px; border-radius: 99px; background: linear-gradient(135deg, #ffeaa4, #d6a52e); color: #19150c; font-size: 10px; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+		.court-menu { color: #b2bfce; font-size: 20px; font-weight: 900; letter-spacing: 2px; line-height: 1; }
+		.court-live { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid #3f8f7a; border-radius: 99px; background: #12383a; color: #6fd8bd; font-size: 10px; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; font-variant-numeric: tabular-nums; white-space: nowrap; }
+		.court-live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #6fd8bd; }
+		.match-meta { display: flex; align-items: center; gap: 9px; margin: 16px 0 12px; color: #b3c0d0; font-size: 11px; font-weight: 700; }
+		.group-label { padding: 4px 9px; border-radius: 99px; background: #ffffff12; color: var(--gold); letter-spacing: .05em; text-transform: uppercase; }
+		.round-label { color: #a9b5c5; }
+		.matchup { position: relative; display: grid; gap: 10px; }
+		.team { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 64px; padding: 9px; border: 1px solid #ffffff14; border-radius: 16px; background: linear-gradient(115deg, #ffffff0b, #ffffff04); }
+		.player-icon { display: grid; place-items: center; flex: 0 0 38px; height: 38px; border: 2px solid #2388ff; border-radius: 50%; color: #f3f6fb; font-size: 11px; font-weight: 900; }
+		.team:nth-child(2) .player-icon { border-color: #ff414b; }
+		.team-content { min-width: 0; flex: 1; }
+		.team.trailing .team-name, .team.trailing .player-icon { opacity: .55; }
+		.team-score { flex: 0 0 auto; padding: 0 8px; color: #fff; font-size: 30px; font-style: italic; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; }
+		.team.trailing .team-score { color: #8996a8; }
+		.team-name { overflow-wrap: anywhere; color: #f3f6fb; font-size: 14px; font-weight: 800; line-height: 1.25; }
+		.team-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+		.team-tag { padding: 3px 7px; border-radius: 99px; background: #ffffff10; color: #acb9ca; font-size: 9px; font-weight: 800; letter-spacing: .02em; }
+		.team-tag.seed { background: #f5cc6120; color: var(--gold); }
+		.versus { position: absolute; z-index: 1; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 3px 9px; border-radius: 99px; background: linear-gradient(135deg, #ffeaa4, #d6a52e); box-shadow: 0 2px 12px #0009; color: #1b1608; font-size: 10px; font-style: italic; font-weight: 1000; }
+		.no-match { display: grid; min-height: 148px; place-items: center; border: 1px dashed #ffffff20; border-radius: 16px; color: var(--muted); font-size: 13px; }
+		.empty { grid-column: 1 / -1; padding: 32px 18px; border: 1px dashed #34445b; border-radius: 16px; color: var(--muted); text-align: center; }
+		.ready-section { margin-top: 24px; }
+		.ready-grid, .info-grid, .teams-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 12px; }
+		.ready-card, .content-card, .team-card { min-width: 0; padding: 17px; border: 1px solid var(--line); border-radius: 17px; background: #101927; box-shadow: 0 8px 24px #00000024; }
+		.ready-top, .ready-team, .team-card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+		.ready-top { margin-bottom: 13px; font-size: 12px; font-weight: 800; }
+		.ready-team { min-height: 46px; color: #f0f3f9; font-size: 14px; font-weight: 800; }
+		.ready-team + .ready-team { border-top: 1px solid var(--line); }
+		.ready-team span:last-child { color: #aab8ca; font-size: 18px; }
+		.ready-meta { margin-top: 12px; color: var(--muted); font-size: 11px; }
+		.pill { display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 99px; background: #24334a; color: #d0daea; font-size: 11px; font-weight: 800; white-space: nowrap; }
+		.content-card { margin-bottom: 14px; padding: 20px; }
+		.content-card h2, .content-card h3 { margin: 0; color: #f1f5fb; }
+		.content-card h2 { font-size: 20px; }
+		.content-card h3 { font-size: 16px; }
+		.content-subtitle { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+		.stats-row { display: flex; flex-wrap: wrap; gap: 8px; }
+		.stat-pill { padding: 7px 11px; border: 1px solid var(--line); border-radius: 99px; background: #101927; color: #d8e1ef; font-size: 11px; font-weight: 800; }
+		.group-section { margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: #101927; }
+		.group-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .9fr); gap: 16px; margin-top: 12px; }
+		.group-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+		.group-title h3 { margin: 0; color: #f1f5fb; font-size: 16px; font-style: italic; text-transform: uppercase; }
+		.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+		.data-table { width: 100%; border-collapse: collapse; background: #0c1421; font-size: 12px; text-align: left; }
+		.data-table th { padding: 9px 10px; background: #182437; color: #9ba8ba; font-size: 10px; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+		.data-table td { padding: 10px; border-top: 1px solid #28364c; color: #e2e8f2; font-weight: 650; }
+		.data-table tbody tr:first-child td { border-top: 0; }
+		.table-team { min-width: 160px; }
+		.form { color: var(--blue) !important; letter-spacing: .08em; }
+		.bracket-hero { margin-bottom: 16px; padding: 24px; border-radius: 18px; background: linear-gradient(115deg, #17684d, #123f36); color: #fff; box-shadow: 0 8px 18px #204a9b26; }
+		.bracket-hero h2 { margin: 0; font-size: 23px; }
+		.bracket-hero p { margin: 7px 0 14px; color: #dce7ff; font-size: 13px; }
+		.legend { display: flex; flex-wrap: wrap; gap: 7px; }
+		.legend span { padding: 5px 10px; border: 1px solid #ffffff50; border-radius: 99px; color: #fff; font-size: 11px; }
+		.filter-panel { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-bottom: 14px; padding: 17px; border: 1px solid var(--line); border-radius: 16px; background: #101927; }
+		.filter-panel label { display: grid; gap: 6px; color: #e2e8f2; font-size: 12px; font-weight: 800; }
+		.filter-panel input, .filter-panel select { width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; background: #0b1320; color: #f1f5fb; font: inherit; }
+		.bracket-options { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+		.segmented { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: #0b1320; }
+		.segmented button, .outline-button { min-height: 38px; padding: 8px 12px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #d2dceb; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+		.segmented button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+		.outline-button { border-color: #465771; background: #101927; }
+		.bracket-match { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: #0c1421; }
+		.bracket-match + .bracket-match { margin-top: 9px; }
+		.bracket-rounds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); align-items: start; gap: 12px; }
+		.bracket-rounds.half { grid-template-columns: minmax(0, 760px); }
+		.bracket-round-column { min-width: 0; padding: 13px; border: 1px solid var(--line); border-radius: 13px; background: #101927; }
+		.bracket-round-column h3 { margin: 0 0 10px; color: #eaf0f8; font-size: 14px; }
+		.match-list-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 11px; }
+		.match-list-teams { display: grid; gap: 7px; margin-top: 10px; color: #eaf0f8; font-size: 14px; font-weight: 800; }
+		.team-card h3 { margin: 0; overflow-wrap: anywhere; color: #eaf0f8; font-size: 15px; }
+		.team-details { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+		/* Modern dark theme overrides */
+		:root { --ink: #f4f4f8; --muted: #8b8fa3; --line: #ffffff14; --paper: #08080d; --card: #12121a; --gold: #fbbf24; --blue: #34d399; --accent: #8b5cf6; --accent2: #22d3ee; --surface: #ffffff08; }
+		body { background: radial-gradient(800px 420px at 85% -5%, #8b5cf633, transparent 70%), radial-gradient(700px 400px at 5% 0, #22d3ee1f, transparent 70%), var(--paper); font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; letter-spacing: -0.005em; }
+		h1, h2, h3, .court-name, .panel-heading h2, .section-title, .group-title h3, .team-score, .versus { font-style: normal; }
+		.tournament-hero, .tabs, .ready-card, .content-card, .team-card, .group-section, .filter-panel, .bracket-round-column { background: var(--surface); border: 1px solid var(--line); box-shadow: none; backdrop-filter: blur(14px); }
+		.tournament-hero { padding: 24px 26px; border-radius: 24px; background: linear-gradient(135deg, #8b5cf622, #22d3ee10 60%, #ffffff06); }
+		.eyebrow { color: var(--accent2); font-weight: 700; letter-spacing: .16em; }
+		h1 { color: #fff; font-weight: 800; letter-spacing: -0.03em; }
+		.tabs { padding: 5px; border-radius: 16px; background: #ffffff0a; }
+		.tab-button { border-radius: 12px; color: var(--muted); font-weight: 600; transition: background .15s, color .15s; }
+		.tab-button:hover { color: #fff; background: #ffffff0d; }
+		.tab-button[aria-selected="true"] { background: linear-gradient(135deg, #8b5cf6, #6366f1); color: #fff; box-shadow: 0 4px 18px #8b5cf655; }
+		.tab-button:focus-visible { outline-color: var(--accent2); }
+		.panel-heading h2, .section-title { font-weight: 700; letter-spacing: -0.02em; }
+		.court-card { --court-accent: #8b5cf6; border-radius: 24px; border-color: #ffffff14; background: linear-gradient(160deg, #ffffff0d, #ffffff04); box-shadow: 0 16px 40px #0007; backdrop-filter: blur(14px); position: relative; overflow: hidden; }
+		.court-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--court-accent), transparent); }
+		.court-card:nth-child(even) { --court-accent: #22d3ee; }
+		.court-code { border-radius: 12px; color: #08080d; font-weight: 800; }
+		.court-name { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; text-transform: none; }
+		.court-status { background: #fbbf2420; border: 1px solid #fbbf2455; color: var(--gold); font-weight: 700; }
+		.court-live { border-color: #34d39966; background: #34d3991f; color: #34d399; font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 700; }
+		.court-live::before { background: #34d399; box-shadow: 0 0 0 0 #34d399aa; animation: pulse 1.6s infinite; }
+		@keyframes pulse { 70% { box-shadow: 0 0 0 7px #34d39900; } 100% { box-shadow: 0 0 0 0 #34d39900; } }
+		.group-label { background: #fbbf2418; color: var(--gold); font-weight: 700; }
+		.team { border-radius: 16px; border-color: var(--line); background: #ffffff08; }
+		.player-icon { border-color: var(--accent); font-weight: 700; }
+		.team:nth-child(2) .player-icon { border-color: var(--accent2); }
+		.team-name { font-weight: 600; font-size: 14px; }
+		.team-score { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 30px; font-weight: 700; }
+		.team-tag { background: #ffffff0f; font-weight: 600; }
+		.team-tag.seed { background: #8b5cf622; color: #c4b5fd; }
+		.versus { background: #1a1a26; border: 1px solid #ffffff22; color: var(--muted); font-weight: 700; box-shadow: none; }
+		.no-match, .empty { border-color: #ffffff1c; }
+		.pill, .stat-pill { background: #ffffff0f; border: 1px solid var(--line); color: #d6d8e4; font-weight: 600; }
+		.data-table { background: transparent; }
+		.data-table th { background: #ffffff0a; color: var(--muted); font-weight: 600; }
+		.data-table td { border-top-color: var(--line); color: #e6e7f0; }
+		.table-wrap { border-color: var(--line); border-radius: 14px; }
+		.bracket-hero { background: linear-gradient(135deg, #8b5cf6, #6366f1 55%, #22d3ee); box-shadow: 0 16px 40px #8b5cf62e; }
+		.bracket-match { background: #ffffff07; border-color: var(--line); border-radius: 14px; }
+		.filter-panel input, .filter-panel select, .segmented { background: #ffffff0a; border-color: var(--line); color: #f4f4f8; }
+		.segmented button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+		.outline-button { background: transparent; border-color: #ffffff26; }
+		.form { color: var(--blue) !important; }
+		@media (max-width: 680px) { .group-layout { grid-template-columns: 1fr; } }
+		@media (max-width: 520px) { main { width: min(100% - 20px, 1120px); padding-top: 12px; } .tournament-hero { padding: 16px; } .tab-button { min-width: 92px; padding: 10px 11px; } .court-card { padding: 13px; border-radius: 18px; } .court-name { font-size: 16px; } .filter-panel { grid-template-columns: 1fr; } .bracket-options { grid-column: auto; } }
+	</style>
+</head>
+<body>
+	<main>
+		<header class="tournament-hero">
+			<div>
+				<p class="eyebrow">Tournament</p>
+				<h1 id="tournament-name">Tournament</h1>
+				<p id="tournament-meta">Loading teams and courts…</p>
+				<p id="updated">Refreshing every second</p>
+                <p id="updated">Powered by Motodiex Pickleball</p>
+			</div>
+		</header>
+		<nav id="tabs" class="tabs" role="tablist" aria-label="Tournament views">
+			<button class="tab-button" id="tab-live" type="button" role="tab" aria-controls="tab-content" aria-selected="true" data-tab="live">◉ Live</button>
+			<button class="tab-button" id="tab-groups" type="button" role="tab" aria-controls="tab-content" aria-selected="false" data-tab="groups">▦ Groups</button>
+			<button class="tab-button" id="tab-bracket" type="button" role="tab" aria-controls="tab-content" aria-selected="false" data-tab="bracket">⌘ Bracket</button>
+			<button class="tab-button" id="tab-matches" type="button" role="tab" aria-controls="tab-content" aria-selected="false" data-tab="matches">☷ Matches</button>
+			<button class="tab-button" id="tab-standings" type="button" role="tab" aria-controls="tab-content" aria-selected="false" data-tab="standings">♜ Standings</button>
+			<button class="tab-button" id="tab-teams" type="button" role="tab" aria-controls="tab-content" aria-selected="false" data-tab="teams">♧ Teams</button>
+		</nav>
+		<div id="notice" role="alert" hidden></div>
+		<div id="tab-content" role="tabpanel" aria-labelledby="tab-live" tabindex="0" aria-live="polite" aria-busy="true"><div class="empty">Loading tournament…</div></div>
+	</main>
+	<script>
+		const ENDPOINT = 'https://fqvjauptgpqqgzdjtpac.supabase.co/rest/v1/rpc/get_live_session_v4';
+		const PUBLIC_KEY = 'sb_publishable_t7jd-auBVXY-l7yZfQVqyg_ghaoU031';
+		const code = new URLSearchParams(window.location.search).get('code') || '407AEB16E9BB';
+		const REFRESH_INTERVAL = 1000;
+		const tabs = document.getElementById('tabs');
+		const tabContent = document.getElementById('tab-content');
+		const notice = document.getElementById('notice');
+		const updated = document.getElementById('updated');
+		let refreshing = false;
+		let lastRenderKey = '';
+		let tournamentData = null;
+		let activeTab = 'live';
+		let bracketLayout = 'full';
+
+		function node(tag, className, text) {
+			const item = document.createElement(tag);
+			item.className = className;
+			if (text !== undefined) item.textContent = text;
+			return item;
+		}
+
+		function groupValue(value) {
+			if (typeof value === 'string' || typeof value === 'number') return String(value);
+			return value?.name || value?.label || '';
+		}
+
+		function entryGroup(entry) {
+			return groupValue(entry?.groupName || entry?.group || entry?.pool);
+		}
+
+		function matchGroup(match) {
+			return groupValue(match?.groupName || match?.group || match?.pool) ||
+				(String(match?.bracket || '').toLowerCase().includes('group') ? 'Group A' : '');
+		}
+
+		function isGroupMatch(match) {
+			const bracket = String(match?.bracket || '').toLowerCase();
+			return bracket.includes('group') || bracket.includes('pool');
+		}
+
+		function isComplete(match) {
+			return ['complete', 'completed', 'finished', 'final'].includes(String(match?.status || '').toLowerCase());
+		}
+
+		function isCancelled(match) {
+			return ['cancelled', 'canceled'].includes(String(match?.status || '').toLowerCase());
+		}
+
+		function statusLabel(match) {
+			const status = String(match?.status || '').toLowerCase();
+			if (status === 'playing') return 'Live';
+			if (status === 'assigned') return 'Called';
+			if (isComplete(match)) return 'Final';
+			if (isCancelled(match)) return 'Cancelled';
+			return match?.courtId ? 'Scheduled' : 'Awaiting court';
+		}
+
+		function entryLabel(entry) {
+			if (Array.isArray(entry?.playerNames) && entry.playerNames.length) return entry.playerNames.join(' & ');
+			return entry?.name || 'To be decided';
+		}
+
+		function entryMap(tournament) {
+			return new Map((Array.isArray(tournament.entries) ? tournament.entries : []).map(entry => [entry.id, entry]));
+		}
+
+		function matchEntries(match, entries) {
+			return (Array.isArray(match.entryIds) ? match.entryIds : []).map(id => entries.get(id) || null);
+		}
+
+		function matchesFor(tournament) {
+			return Array.isArray(tournament.matches) ? tournament.matches : [];
+		}
+
+		function courtsFor(tournament) {
+			return Array.isArray(tournament.courts) ? tournament.courts : [];
+		}
+
+		function courtName(tournament, courtId) {
+			const court = courtsFor(tournament).find(item => item.id === courtId);
+			return court ? court.name || court.id : 'Awaiting court';
+		}
+
+		function liveGames(tournament, match) {
+			if (!tournament.settings?.liveScoring || match.status !== 'playing') return null;
+			const settings = match.bracket === 'group' && tournament.groupStage ? tournament.groupStage.scoring : tournament.settings;
+			const preset = match.bracket === 'reset' ? 'one15' : settings.scoringPreset;
+			const targets = { house11: 11, one11: 11, one15: 15, one21: 21, best3to11: 11 };
+			const target = preset === 'custom' ? (settings.customTarget ?? 15) : (targets[preset] ?? 11);
+			const winBy = preset === 'custom' ? (settings.customWinBy ?? 2) : 2;
+			const winsRequired = (preset === 'custom' ? settings.customBestOf === 3 : preset === 'best3to11') ? 2 : 1;
+			const live = match.live || { firstServer: 0, system: tournament.settings.liveScoringSystem || 'sideout', rallies: [] };
+			const doublesSideout = live.system === 'sideout' && tournament.format === 'doubles';
+			const games = [];
+			let points = [0, 0];
+			let wins = [0, 0];
+			let serving = live.firstServer;
+			let server = doublesSideout ? 2 : 1;
+			for (const winner of live.rallies) {
+				if (live.system === 'rally') { points[winner]++; serving = winner; }
+				else if (winner === serving) points[winner]++;
+				else if (doublesSideout && server === 1) server = 2;
+				else { serving = 1 - serving; server = 1; }
+				if (Math.max(...points) >= target && Math.abs(points[0] - points[1]) >= winBy) {
+					const winnerSide = points[0] > points[1] ? 0 : 1;
+					games.push({ a: points[0], b: points[1] });
+					wins[winnerSide]++;
+					if (wins[winnerSide] >= winsRequired) return games;
+					points = [0, 0];
+					serving = games.length % 2 ? 1 - live.firstServer : live.firstServer;
+					server = doublesSideout ? 2 : 1;
+				}
+			}
+			return [...games, { a: points[0], b: points[1] }];
+		}
+
+		function currentScores(tournament, match) {
+			const games = liveGames(tournament, match) || match.result?.games || [];
+			const game = games.length ? games[games.length - 1] : null;
+			return game ? [game.a, game.b] : [0, 0];
+		}
+
+		const firstSeenPlaying = new Map();
+
+		function matchStartTime(match) {
+			for (const field of ['startedAt', 'startTime', 'playingAt', 'startedTime', 'liveStartedAt']) {
+				const value = match[field] ?? match.live?.[field];
+				const time = typeof value === 'number' ? value : Date.parse(value);
+				if (Number.isFinite(time)) return time;
+			}
+			if (!firstSeenPlaying.has(match.id)) firstSeenPlaying.set(match.id, Date.now());
+			return firstSeenPlaying.get(match.id);
+		}
+
+		function formatElapsed(start) {
+			const total = Math.max(0, Math.floor((Date.now() - start) / 1000));
+			const pad = value => String(value).padStart(2, '0');
+			return `${pad(Math.floor(total / 3600))}:${pad(Math.floor(total / 60) % 60)}:${pad(total % 60)}`;
+		}
+
+		function tickTimers() {
+			document.querySelectorAll('[data-started]').forEach(element => {
+				element.textContent = `Live ${formatElapsed(Number(element.dataset.started))}`;
+			});
+		}
+
+		function createCourtCard(court, courtIndex, match, tournament, entries) {
+			const card = node('article', 'court-card');
+			const heading = node('div', 'court-header');
+			heading.append(node('span', 'court-code', `C${courtIndex + 1}`));
+			heading.append(node('h2', 'court-name', court.name || `Court ${courtIndex + 1}`));
+			if (match?.status === 'playing') {
+				const start = matchStartTime(match);
+				const live = node('span', 'court-live', `Live ${formatElapsed(start)}`);
+				live.dataset.started = String(start);
+				heading.append(live);
+			} else {
+				const label = match ? 'Called' : court.available === false ? 'Closed' : 'Available';
+				heading.append(node('span', 'court-status', label));
+			}
+			heading.append(node('span', 'court-menu', '···'));
+			card.append(heading);
+
+			if (!match) {
+				card.append(node('div', 'no-match', court.available === false ? 'This court is closed.' : 'No active match on this court.'));
+				return card;
+			}
+
+			const meta = node('div', 'match-meta');
+			meta.append(node('span', 'group-label', matchGroup(match) || match.bracket || 'Match'));
+			meta.append(node('span', 'round-label', `Round ${match.round || 1}`));
+			card.append(meta);
+
+			const matchup = node('div', 'matchup');
+			const entryIds = Array.isArray(match.entryIds) ? match.entryIds : [];
+			const scores = match.status === 'playing' ? currentScores(tournament, match) : null;
+			const records = recordMap(Array.isArray(tournament.entries) ? tournament.entries : [], matchesFor(tournament));
+			for (let side = 0; side < 2; side++) {
+				const entry = entries.get(entryIds[side]);
+				const team = node('div', 'team');
+				if (scores && scores[side] < scores[1 - side]) team.classList.add('trailing');
+				team.append(node('span', 'player-icon', 'SP'));
+				const content = node('div', 'team-content');
+				content.append(node('div', 'team-name', entryLabel(entry)));
+				const tags = node('div', 'team-tags');
+				const seed = entry?.seed ?? entry?.seedNumber;
+				if (seed !== undefined && seed !== null) tags.append(node('span', 'team-tag seed', `Seed ${seed}`));
+				const record = records.get(entryIds[side]);
+				if (record) tags.append(node('span', 'team-tag', `${record.wins}W ${record.losses}L`));
+				if (tags.childElementCount) content.append(tags);
+				team.append(content);
+				if (scores) team.append(node('span', 'team-score', String(scores[side])));
+				matchup.append(team);
+			}
+			matchup.append(node('span', 'versus', 'VS'));
+			card.append(matchup);
+			return card;
+		}
+
+		function createReadyCard(match, tournament, entries) {
+			const card = node('article', 'ready-card');
+			const top = node('div', 'ready-top');
+			top.append(node('span', '', match.courtId ? courtName(tournament, match.courtId) : 'Awaiting court'));
+			top.append(node('span', 'pill', `${matchGroup(match) || 'Match'}, round ${match.round || 1}`));
+			card.append(top);
+			for (const side of [0, 1]) {
+				const entry = entries.get(match.entryIds?.[side]);
+				const row = node('div', 'ready-team');
+				row.append(node('span', '', entryLabel(entry)));
+				row.append(node('span', '', '\u2014'));
+				card.append(row);
+			}
+			const matchId = match.id ? ` · ${String(match.id).slice(-8)}` : '';
+			card.append(node('div', 'ready-meta', `${matchGroup(match) || 'Tournament match'}, round ${match.round || 1}${matchId}`));
+			return card;
+		}
+
+		function renderLive() {
+			const tournament = tournamentData;
+			const matches = matchesFor(tournament);
+			const entries = entryMap(tournament);
+			const courts = courtsFor(tournament);
+			const panel = document.createDocumentFragment();
+			const liveMatches = matches.filter(match => ['playing', 'assigned'].includes(match.status));
+			const courtGrid = node('div', 'court-grid');
+
+			if (!courts.length) courtGrid.append(node('div', 'empty', 'No courts are published for this tournament.'));
+			courts.forEach((court, index) => {
+				const match = liveMatches.find(item => item.courtId === court.id);
+				courtGrid.append(createCourtCard(court, index, match, tournament, entries));
+			});
+			panel.append(courtGrid);
+
+			const readyMatches = matches.filter(match => {
+				const status = String(match.status || '').toLowerCase();
+				const hasTeams = (Array.isArray(match.entryIds) ? match.entryIds : []).some(id => entries.has(id));
+				return !['playing', 'assigned'].includes(status) && !isComplete(match) && !isCancelled(match) && hasTeams;
+			});
+			const readySection = node('section', 'ready-section');
+			const readyHeading = node('div', 'panel-heading');
+			readyHeading.append(node('h2', '', 'Ready to play'));
+			readyHeading.append(node('span', 'panel-note', 'Court order may change'));
+			readySection.append(readyHeading);
+			const readyGrid = node('div', 'ready-grid');
+			if (!readyMatches.length) readyGrid.append(node('div', 'empty', 'No matches are waiting for a court.'));
+			readyMatches.forEach(match => readyGrid.append(createReadyCard(match, tournament, entries)));
+			readySection.append(readyGrid);
+			panel.append(readySection);
+			tabContent.replaceChildren(panel);
+		}
+
+		function groupNames(tournament) {
+			const names = new Set();
+			if (Array.isArray(tournament.groups)) {
+				tournament.groups.forEach(group => {
+					const name = groupValue(group?.name || group?.label || group?.groupName || group?.id || group);
+					if (name) names.add(name);
+				});
+			}
+			(Array.isArray(tournament.entries) ? tournament.entries : []).forEach(entry => {
+				const name = entryGroup(entry);
+				if (name) names.add(name);
+			});
+			matchesFor(tournament).filter(isGroupMatch).forEach(match => {
+				const name = matchGroup(match);
+				if (name) names.add(name);
+			});
+			if (!names.size && matchesFor(tournament).some(isGroupMatch)) names.add('Group A');
+			return [...names].sort((a, b) => a.localeCompare(b));
+		}
+
+		function groupMatches(tournament, name) {
+			const groupStageMatches = matchesFor(tournament).filter(isGroupMatch);
+			const explicitLabels = groupStageMatches.map(match => groupValue(match.groupName || match.group || match.pool)).filter(Boolean);
+			if (name === 'Group A' && !explicitLabels.length) return groupStageMatches;
+			return groupStageMatches.filter(match => matchGroup(match) === name);
+		}
+
+		function groupEntries(tournament, name, matches) {
+			const allEntries = Array.isArray(tournament.entries) ? tournament.entries : [];
+			const namedEntries = allEntries.filter(entry => entryGroup(entry) === name);
+			if (namedEntries.length) return namedEntries;
+			const ids = new Set(matches.flatMap(match => Array.isArray(match.entryIds) ? match.entryIds : []));
+			const matchedEntries = allEntries.filter(entry => ids.has(entry.id));
+			return matchedEntries.length ? matchedEntries : (name === 'Group A' ? allEntries : []);
+		}
+
+		function recordMap(entries, matches) {
+			const records = new Map(entries.map(entry => [entry.id, { played: 0, wins: 0, losses: 0, pointsFor: 0, pointsAgainst: 0, form: [] }]));
+			for (const match of matches) {
+				if (!isComplete(match) || !Array.isArray(match.entryIds) || match.entryIds.length < 2) continue;
+				const games = match.result?.games;
+				if (!Array.isArray(games) || !games.length) continue;
+				const gameWins = [0, 0];
+				const pointTotals = [0, 0];
+				for (const game of games) {
+					const a = Number(game.a);
+					const b = Number(game.b);
+					if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
+					pointTotals[0] += a;
+					pointTotals[1] += b;
+					if (a > b) gameWins[0]++;
+					else if (b > a) gameWins[1]++;
+				}
+				if (gameWins[0] === gameWins[1]) continue;
+				const winner = gameWins[0] > gameWins[1] ? 0 : 1;
+				for (let side = 0; side < 2; side++) {
+					const record = records.get(match.entryIds[side]);
+					if (!record) continue;
+					record.played++;
+					record.pointsFor += pointTotals[side];
+					record.pointsAgainst += pointTotals[1 - side];
+					const won = side === winner;
+					if (won) record.wins++;
+					else record.losses++;
+					record.form.push(won ? 'W' : 'L');
+				}
+			}
+			return records;
+		}
+
+		function createStandingsTable(entries, matches, tournament) {
+			const records = recordMap(entries, matches);
+			const sorted = [...entries].sort((a, b) => {
+				const left = records.get(a.id);
+				const right = records.get(b.id);
+				return right.wins - left.wins ||
+					(right.pointsFor - right.pointsAgainst) - (left.pointsFor - left.pointsAgainst) ||
+					entryLabel(a).localeCompare(entryLabel(b));
+			});
+			const table = node('table', 'data-table');
+			const head = document.createElement('thead');
+			const headerRow = document.createElement('tr');
+			for (const label of ['#', 'Team', 'P', 'W-L', '+/-', 'Form']) headerRow.append(node('th', '', label));
+			head.append(headerRow);
+			table.append(head);
+			const body = document.createElement('tbody');
+			sorted.forEach((entry, index) => {
+				const record = records.get(entry.id);
+				const row = document.createElement('tr');
+				row.append(node('td', '', String(index + 1)));
+				const teamCell = node('td', 'table-team');
+				teamCell.append(node('div', '', entryLabel(entry)));
+				const nextMatch = matches.find(match => !isComplete(match) && !isCancelled(match) && (match.entryIds || []).includes(entry.id));
+				if (nextMatch) teamCell.append(node('div', 'ready-meta', `Up next, ${courtName(tournament, nextMatch.courtId)}`));
+				row.append(teamCell);
+				row.append(node('td', '', String(record.played)));
+				row.append(node('td', '', `${record.wins}-${record.losses}`));
+				const differential = record.pointsFor - record.pointsAgainst;
+				row.append(node('td', '', differential > 0 ? `+${differential}` : String(differential)));
+				row.append(node('td', 'form', record.form.slice(-5).join(' ') || '\u2014'));
+				body.append(row);
+			});
+			table.append(body);
+			const wrapper = node('div', 'table-wrap');
+			wrapper.append(table);
+			return wrapper;
+		}
+
+		function createMatchRow(match, tournament, entries) {
+			const card = node('article', 'bracket-match');
+			const meta = node('div', 'match-list-meta');
+			const round = `Round ${match.round || 1}`;
+			const category = matchGroup(match) || match.bracket || 'Match';
+			meta.append(node('span', '', `${category} · ${round}`));
+			meta.append(node('span', '', `${statusLabel(match)} · ${courtName(tournament, match.courtId)}`));
+			card.append(meta);
+			const teams = node('div', 'match-list-teams');
+			for (const entry of matchEntries(match, entries).slice(0, 2)) teams.append(node('div', '', entryLabel(entry)));
+			while (teams.childElementCount < 2) teams.append(node('div', '', 'To be decided'));
+			card.append(teams);
+			return card;
+		}
+
+		function renderGroups() {
+			const tournament = tournamentData;
+			const names = groupNames(tournament);
+			const allGroupMatches = matchesFor(tournament).filter(isGroupMatch);
+			const completedCount = allGroupMatches.filter(isComplete).length;
+			const panel = document.createDocumentFragment();
+			const intro = node('section', 'content-card');
+			intro.append(node('h2', '', 'Group stage'));
+			intro.append(node('p', 'content-subtitle', 'Group standings, match progress, and courts.'));
+			const stats = node('div', 'stats-row');
+			const rounds = [...new Set(allGroupMatches.map(match => Number(match.round)).filter(Number.isFinite))].sort((a, b) => a - b);
+			if (rounds.length) stats.append(node('span', 'stat-pill', `Round ${rounds[0]} of ${rounds.length}`));
+			stats.append(node('span', 'stat-pill', `${completedCount} of ${allGroupMatches.length} played`));
+			intro.append(stats);
+			panel.append(intro);
+
+			if (!names.length) {
+				panel.append(node('div', 'empty', 'No group-stage data is available yet.'));
+			}
+			for (const name of names) {
+				const matches = groupMatches(tournament, name);
+				const entries = groupEntries(tournament, name, matches);
+				const section = node('section', 'group-section');
+				const title = node('div', 'group-title');
+				title.append(node('h3', '', name));
+				title.append(node('span', 'panel-note', `${matches.filter(isComplete).length} of ${matches.length} played`));
+				section.append(title);
+				const layout = node('div', 'group-layout');
+				layout.append(createStandingsTable(entries, matches, tournament));
+				const matchList = node('div', '');
+				const groupCourts = courtsFor(tournament).map((court, index) => {
+					const match = matches.find(item => item.courtId === court.id && ['playing', 'assigned'].includes(item.status));
+					return match ? createCourtCard(court, index, match, tournament, entryMap(tournament)) : null;
+				}).filter(Boolean);
+				if (groupCourts.length) {
+					const grid = node('div', 'court-grid');
+					groupCourts.forEach(card => grid.append(card));
+					matchList.append(grid);
+				} else {
+					const upcoming = matches.filter(match => !isComplete(match) && !isCancelled(match)).slice(0, 4);
+					if (upcoming.length) upcoming.forEach(match => matchList.append(createMatchRow(match, tournament, entryMap(tournament))));
+					else matchList.append(node('div', 'empty', 'No group matches are scheduled.'));
+				}
+				layout.append(matchList);
+				section.append(layout);
+				panel.append(section);
+			}
+			tabContent.replaceChildren(panel);
+		}
+
+		function renderBracketMatches() {
+			const tournament = tournamentData;
+			const list = tabContent.querySelector('#bracket-list');
+			if (!list) return;
+			const matches = matchesFor(tournament).filter(match => !isGroupMatch(match));
+			const search = tabContent.querySelector('#bracket-search')?.value.trim().toLowerCase() || '';
+			const round = tabContent.querySelector('#round-filter')?.value || '';
+			const followedEntry = tabContent.querySelector('#follow-team')?.value || '';
+			const entries = entryMap(tournament);
+			const filtered = matches.filter(match => {
+				if (round && String(match.round || 1) !== round) return false;
+				if (followedEntry && !(match.entryIds || []).some(id => String(id) === followedEntry)) return false;
+				if (search) {
+					const text = [match.id, ...matchEntries(match, entries).map(entryLabel)].join(' ').toLowerCase();
+					if (!text.includes(search)) return false;
+				}
+				return true;
+			});
+			list.className = `bracket-rounds ${bracketLayout}`;
+			list.replaceChildren();
+			if (!filtered.length) {
+				list.append(node('div', 'empty', matches.length ? 'No bracket matches match those filters.' : 'The playoff bracket fills when group play is complete. Follow the race on the Groups tab.'));
+				return;
+			}
+			const byRound = new Map();
+			filtered.forEach(match => {
+				const label = String(match.round || 1);
+				if (!byRound.has(label)) byRound.set(label, []);
+				byRound.get(label).push(match);
+			});
+			[...byRound.entries()].sort((a, b) => Number(a[0]) - Number(b[0])).forEach(([roundNumber, roundMatches]) => {
+				const column = node('section', 'bracket-round-column');
+				column.append(node('h3', '', `Round ${roundNumber}`));
+				roundMatches.forEach(match => column.append(createMatchRow(match, tournament, entries)));
+				list.append(column);
+			});
+		}
+
+		function renderBracket() {
+			const tournament = tournamentData;
+			const panel = document.createDocumentFragment();
+			const hero = node('section', 'bracket-hero');
+			hero.append(node('h2', '', 'Tournament bracket'));
+			hero.append(node('p', '', 'Follow each match through the playoff rounds.'));
+			const legend = node('div', 'legend');
+			for (const item of ['Winner', 'Match loss', 'Championship', 'Live', 'Up next', 'Ready']) legend.append(node('span', '', item));
+			hero.append(legend);
+			panel.append(hero);
+
+			const filters = node('section', 'filter-panel');
+			const searchLabel = node('label', '', 'Find an entry or match');
+			const search = node('input', '');
+			search.id = 'bracket-search';
+			search.type = 'search';
+			search.placeholder = 'Name or match ID';
+			searchLabel.append(search);
+			filters.append(searchLabel);
+			const roundLabel = node('label', '', 'Round');
+			const roundSelect = node('select', '');
+			roundSelect.id = 'round-filter';
+			const allRounds = document.createElement('option');
+			allRounds.value = '';
+			allRounds.textContent = 'All rounds';
+			roundSelect.append(allRounds);
+			const rounds = [...new Set(matchesFor(tournament).filter(match => !isGroupMatch(match)).map(match => String(match.round || 1)))].sort((a, b) => Number(a) - Number(b));
+			rounds.forEach(value => {
+				const option = document.createElement('option');
+				option.value = value;
+				option.textContent = `Round ${value}`;
+				roundSelect.append(option);
+			});
+			roundLabel.append(roundSelect);
+			filters.append(roundLabel);
+
+			const options = node('div', 'bracket-options');
+			const layoutLabel = node('label', '');
+			layoutLabel.append(node('span', '', 'Bracket layout'));
+			const segmented = node('div', 'segmented');
+			for (const [value, label] of [['full', 'Full bracket'], ['half', 'Half bracket']]) {
+				const button = node('button', 'layout-toggle', label);
+				button.type = 'button';
+				button.dataset.layout = value;
+				button.setAttribute('aria-pressed', bracketLayout === value ? 'true' : 'false');
+				segmented.append(button);
+			}
+			layoutLabel.append(segmented);
+			options.append(layoutLabel);
+
+			const followLabel = node('label', '');
+			followLabel.append(node('span', '', 'Follow a team'));
+			const follow = node('select', '');
+			follow.id = 'follow-team';
+			const nobody = document.createElement('option');
+			nobody.value = '';
+			nobody.textContent = 'Nobody';
+			follow.append(nobody);
+			(Array.isArray(tournament.entries) ? tournament.entries : []).forEach(entry => {
+				const option = document.createElement('option');
+				option.value = String(entry.id);
+				option.textContent = entryLabel(entry);
+				follow.append(option);
+			});
+			followLabel.append(follow);
+			options.append(followLabel);
+
+			const jump = node('button', 'outline-button', 'Jump to Live');
+			jump.type = 'button';
+			jump.id = 'jump-to-live';
+			options.append(jump);
+			filters.append(options);
+			panel.append(filters);
+			const list = node('div', 'bracket-rounds full');
+			list.id = 'bracket-list';
+			panel.append(list);
+			tabContent.replaceChildren(panel);
+			renderBracketMatches();
+		}
+
+		function renderMatches() {
+			const tournament = tournamentData;
+			const entries = entryMap(tournament);
+			const matches = matchesFor(tournament);
+			const panel = node('section', 'content-card');
+			const heading = node('div', 'panel-heading');
+			heading.append(node('h2', '', 'Matches'));
+			heading.append(node('span', 'panel-note', `${matches.length} total`));
+			panel.append(heading);
+			if (!matches.length) panel.append(node('div', 'empty', 'No matches are available.'));
+			else matches.forEach(match => panel.append(createMatchRow(match, tournament, entries)));
+			tabContent.replaceChildren(panel);
+		}
+
+		function renderStandings() {
+			const tournament = tournamentData;
+			const entries = Array.isArray(tournament.entries) ? tournament.entries : [];
+			const matches = matchesFor(tournament);
+			const panel = node('section', 'content-card');
+			panel.append(node('h2', '', 'Standings'));
+			panel.append(node('p', 'content-subtitle', 'Records and point differential are calculated from completed match results.'));
+			panel.append(createStandingsTable(entries, matches, tournament));
+			tabContent.replaceChildren(panel);
+		}
+
+		function renderTeams() {
+			const tournament = tournamentData;
+			const entries = Array.isArray(tournament.entries) ? tournament.entries : [];
+			const matches = matchesFor(tournament);
+			const records = recordMap(entries, matches);
+			const grid = node('div', 'teams-grid');
+			if (!entries.length) grid.append(node('div', 'empty', 'No teams have been added to this tournament yet.'));
+			entries.forEach(entry => {
+				const card = node('article', 'team-card');
+				const top = node('div', 'team-card-top');
+				top.append(node('h3', '', entryLabel(entry)));
+				const seed = entry.seed ?? entry.seedNumber;
+				if (seed !== undefined && seed !== null) top.append(node('span', 'pill', `Seed ${seed}`));
+				card.append(top);
+				const details = node('div', 'team-details');
+				details.append(node('span', 'pill', entryGroup(entry) || 'Unassigned group'));
+				const record = records.get(entry.id);
+				details.append(node('span', 'pill', `${record.wins}-${record.losses} · ${record.played} played`));
+				card.append(details);
+				grid.append(card);
+			});
+			tabContent.replaceChildren(grid);
+		}
+
+		function renderActiveTab() {
+			if (!tournamentData) return;
+			if (activeTab === 'groups') renderGroups();
+			else if (activeTab === 'bracket') renderBracket();
+			else if (activeTab === 'matches') renderMatches();
+			else if (activeTab === 'standings') renderStandings();
+			else if (activeTab === 'teams') renderTeams();
+			else renderLive();
+		}
+
+		function selectTab(name) {
+			activeTab = name;
+			tabs.querySelectorAll('[role="tab"]').forEach(tab => {
+				tab.setAttribute('aria-selected', tab.dataset.tab === name ? 'true' : 'false');
+			});
+			tabContent.setAttribute('aria-labelledby', `tab-${name}`);
+			renderActiveTab();
+		}
+
+		function render(data) {
+			const tournament = data?.state?.tournament;
+			if (!tournament || typeof tournament !== 'object') {
+				throw new Error('No tournament schedule is available for this session.');
+			}
+			tournamentData = tournament;
+			const entries = Array.isArray(tournament.entries) ? tournament.entries : [];
+			const courts = courtsFor(tournament);
+			const signature = JSON.stringify([data.state.orgName, tournament]);
+			if (signature !== lastRenderKey) {
+				document.getElementById('tournament-name').textContent = data.state.orgName || tournament.name || 'Tournament';
+				document.getElementById('tournament-meta').textContent = `${entries.length} teams · ${courts.length} courts · Code ${code}`;
+				lastRenderKey = signature;
+				renderActiveTab();
+			}
+			updated.textContent = `Updated ${new Date().toLocaleTimeString()} · refreshes every second`;
+		}
+
+		async function refresh() {
+			if (refreshing) return;
+			refreshing = true;
+			tabContent.setAttribute('aria-busy', 'true');
+			try {
+				const response = await fetch(ENDPOINT, {
+					method: 'POST',
+					headers: { apikey: PUBLIC_KEY, 'Content-Type': 'application/json' },
+					body: JSON.stringify({ p_join_code: code })
+				});
+				if (!response.ok) throw new Error(`The schedule service returned HTTP ${response.status}.`);
+				render(await response.json());
+				notice.hidden = true;
+				notice.textContent = '';
+			} catch (error) {
+				notice.textContent = error instanceof Error ? error.message : 'Unable to load the schedule.';
+				notice.hidden = false;
+			} finally {
+				refreshing = false;
+				tabContent.setAttribute('aria-busy', 'false');
+			}
+		}
+
+		tabs.addEventListener('click', event => {
+			const tab = event.target.closest('[role="tab"]');
+			if (tab) selectTab(tab.dataset.tab);
+		});
+
+		tabContent.addEventListener('input', event => {
+			if (event.target.id === 'bracket-search') renderBracketMatches();
+		});
+
+		tabContent.addEventListener('change', event => {
+			if (event.target.id === 'round-filter' || event.target.id === 'follow-team') renderBracketMatches();
+		});
+
+		tabContent.addEventListener('click', event => {
+			const layoutButton = event.target.closest('.layout-toggle');
+			if (layoutButton) {
+				bracketLayout = layoutButton.dataset.layout;
+				tabContent.querySelectorAll('.layout-toggle').forEach(button => {
+					button.setAttribute('aria-pressed', button.dataset.layout === bracketLayout ? 'true' : 'false');
+				});
+				renderBracketMatches();
+			}
+			if (event.target.closest('#jump-to-live')) selectTab('live');
+		});
+
+		refresh();
+		window.setInterval(refresh, REFRESH_INTERVAL);
+		window.setInterval(tickTimers, 1000);
+	</script>
+</body>
+</html>

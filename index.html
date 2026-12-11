@@ -184,6 +184,7 @@
 				const currentGame = games.length ? games[games.length - 1] : null;
 				return {
 					name: court.name || court.id,
+					round: match.round || 1,
 					status: match.pausedAt !== undefined || tournament.pausedAt !== undefined ? 'Paused' : match.status === 'playing' ? 'Playing' : 'Called to court',
 					teams: (match.entryIds || [null, null]).map((id, side) => {
 						const entry = entries.get(id);
@@ -211,7 +212,10 @@
 			if (overlayCourt) {
 				const teamA = overlayCourt.teams[0];
 				const teamB = overlayCourt.teams[1];
-				byId('overlay-court').textContent = overlayCourt.name;
+				const courtLabel = /^court\b/i.test(overlayCourt.name) ? overlayCourt.name : `Court ${overlayCourt.name}`;
+				byId('overlay-court').textContent = state.tournament
+					? [state.tournament.name, overlayCourt.round ? `Round ${overlayCourt.round}` : '', courtLabel].filter(Boolean).join(' | ')
+					: overlayCourt.name;
 				byId('overlay-name-a').textContent = teamA?.names?.join(' ') || 'TBD';
 				byId('overlay-name-b').textContent = teamB?.names?.join(' ') || 'TBD';
 				byId('overlay-score-a').textContent = teamA?.score ?? '0';
@@ -260,7 +264,7 @@
 			const request = new AbortController();
 			controller = request;
 			const timeout = setTimeout(() => request.abort(), 12000);
-			let nextRefreshDelay = 250;
+			let nextRefreshDelay = 1000;
 			byId('courts').setAttribute('aria-busy', 'true');
 			try {
 				const response = await fetch(ENDPOINT, { method: 'POST', headers: { apikey: PUBLIC_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_join_code: activeCode }), signal: request.signal });
